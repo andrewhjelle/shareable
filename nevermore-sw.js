@@ -12,22 +12,32 @@ self.addEventListener('message', e => {
 });
 async function cachePage() {
   const url = new URL('nevermore-h9k2m7.html', self.registration.scope).href;
-  try { const r = await fetch(url, { cache: 'no-cache' }); if (r.ok) await (await caches.open(CACHE)).put(url, r); } catch (_) {}
+  try {
+    const c = await caches.open(CACHE);
+    if (await c.match(url)) return;
+    const r = await fetch(url + '?nmRefresh=' + Date.now(), {cache:'no-store'});
+    if (r.ok) await c.put(url,r);
+  } catch (_) {}
 }
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (req.mode === 'navigate' || url.pathname.endsWith('/nevermore-h9k2m7.html')) {
-    const key = url.origin + url.pathname;               // ignore ?cache-busters and #screens
+  if (url.origin === self.location.origin && url.pathname.endsWith('/nevermore-h9k2m7.html')) {
+    const key = url.origin + url.pathname;
     e.respondWith((async () => {
       const c = await caches.open(CACHE);
+      // Also refresh old installations whose update button only called reload().
+      if (!url.searchParams.has('nmRefresh')) url.searchParams.set('nmRefresh', Date.now());
       try {
-        const r = await fetch(key, { cache: 'no-cache' });   // always revalidate with GitHub, never a stale HTTP-cache copy
-        if (r.ok) c.put(key, r.clone());
-        return r;
+        const r = await fetch(url.href, {cache:'no-store'});
+        if (r.ok) {
+          try { await c.put(key, r.clone()); } catch (_) {}
+          return r;
+        }
+        return (await c.match(key)) || r;
       } catch (_) {
-        return (await c.match(key)) || new Response('Offline and not cached yet. Open the game once with internet.', { status: 503, headers: { 'content-type': 'text/plain' } });
+        return (await c.match(key)) || new Response('Offline and not cached yet. Open the game once with internet.', {status:503,headers:{'content-type':'text/plain'}});
       }
     })());
     return;
