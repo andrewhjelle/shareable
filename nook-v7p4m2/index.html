@@ -20,7 +20,7 @@ async function unlock(saved){
  }
  let files={}
  async function read(name){
-  let r=await fetch('./'+name+'.bin?v='+(name==='planner'?5:4))
+  let r=await fetch('./'+name+'.bin?v='+(name==='planner'?6:4))
   if(!r.ok)throw Error('Loading failed')
   let buf=await r.arrayBuffer()
   return crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12)},key,buf.slice(12))
@@ -37,7 +37,7 @@ async function unlock(saved){
  msg.textContent='Unlocking…'
  const html=new TextDecoder().decode(await read('planner'))
  stage=1;msg.textContent='Loading furniture and room photos…'
- await Promise.all(['0.png', '1.png', '2.png', '3.png', 'sheet3.png', 'set0.png', 'set1.png', 'set2.png', 'set3.png', 'lighting.png', 'game.png', 'item0.jpg', 'item1.jpg', 'item2.jpg', 'item3.jpg', 'item4.jpg', 'item5.jpg', 'item6.jpg', 'item7.jpg', 'item8.jpg', 'item9.jpg', 'item10.jpg', 'item11.jpg', 'item12.jpg', 'item13.jpg', 'item14.jpg', 'item15.jpg', 'item16.jpg', 'item17.jpg', 'item18.jpg', 'item19.jpg', 'item20.jpg', 'item21.jpg', 'item22.jpg', 'item23.jpg'].map(async name=>files[name]=URL.createObjectURL(new Blob([await read(name)],{type:name.endsWith('jpg')?'image/jpeg':'image/png'}))))
+ await Promise.all(['0.png', '1.png', '2.png', '3.png', 'sheet3.png', 'set0.png', 'set1.png', 'set2.png', 'set3.png', 'lighting.png', 'game.png', 'item0.jpg', 'item1.jpg', 'item2.jpg', 'item3.jpg', 'item4.jpg', 'item5.jpg', 'item6.jpg', 'item7.jpg', 'item8.jpg', 'item9.jpg', 'item10.jpg', 'item11.jpg', 'item12.jpg', 'item13.jpg', 'item14.jpg', 'item15.jpg', 'item16.jpg', 'item17.jpg', 'item18.jpg', 'item19.jpg', 'item20.jpg', 'item21.jpg', 'item22.jpg', 'item23.jpg', 'item34.jpg', 'item35.jpg'].map(async name=>files[name]=URL.createObjectURL(new Blob([await read(name)],{type:name.endsWith('jpg')?'image/jpeg':'image/png'}))))
  if(!saved)try{sessionStorage.setItem(slot,btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.exportKey('raw',key)))))}catch{}
  document.querySelector('input').value=''
  window.asset=n=>files[n]
