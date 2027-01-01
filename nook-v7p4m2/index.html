@@ -1,0 +1,37 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>The breakfast nook</title>
+<style>body{display:grid;place-items:center;min-height:94vh;background:#f5f2e9;color:#244333;font:16px system-ui}form{padding:28px;max-width:340px}h1{font:38px Georgia;margin:8px 0 28px}small{letter-spacing:.15em}input,button{font:inherit;display:block;padding:13px;border:1px solid #bfbeb0;border-radius:8px;width:100%;box-sizing:border-box;margin:10px 0}button{background:#244333;color:white;cursor:pointer}p{font-size:14px}</style>
+<form><small>HOME STUDY / KITCHEN</small><h1>The breakfast nook</h1><label>Password<input required type=password autocomplete=current-password autocapitalize=none></label><button>Open the planner</button><p role=status></p></form>
+<script>
+document.querySelector('form').onsubmit=async e=>{
+ e.preventDefault()
+ let btn=document.querySelector('button'),msg=document.querySelector('p')
+ btn.disabled=true
+ let stage=0
+ try{
+ const raw=await crypto.subtle.importKey('raw',new TextEncoder().encode(document.querySelector('input').value),'PBKDF2',false,['deriveKey'])
+ const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:Uint8Array.from(atob('D/Is6Ijohk7Aa8mk64ulxw=='),c=>c.charCodeAt(0)),iterations:600000,hash:'SHA-256'},raw,{name:'AES-GCM',length:256},false,['decrypt'])
+ let files={}
+ async function read(name){
+  let r=await fetch('./'+name+'.bin')
+  if(!r.ok)throw Error('Loading failed')
+  let buf=await r.arrayBuffer()
+  return crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12)},key,buf.slice(12))
+ }
+ const cache={}
+ window.loadRoomImage=async (el,name)=>{
+  el.dataset.request=name
+  try{
+   cache[name]??=read(name).then(data=>URL.createObjectURL(new Blob([data],{type:'image/png'})))
+   let src=await cache[name]
+   if(el.dataset.request===name)el.src=src
+  }catch{delete cache[name];el.alt='Could not load. Select the room again to retry.'}
+ }
+ msg.textContent='Unlocking…'
+ const html=new TextDecoder().decode(await read('planner'))
+ stage=1;msg.textContent='Loading furniture and room photos…'
+ await Promise.all(['0.png', '1.png', '2.png', '3.png', 'sheet3.png', 'set0.png', 'set1.png', 'set2.png', 'set3.png', 'lighting.png', 'item0.jpg', 'item1.jpg', 'item2.jpg', 'item3.jpg', 'item4.jpg', 'item5.jpg', 'item6.jpg', 'item7.jpg', 'item8.jpg', 'item9.jpg', 'item10.jpg', 'item11.jpg', 'item12.jpg', 'item13.jpg', 'item14.jpg', 'item15.jpg', 'item16.jpg', 'item17.jpg', 'item18.jpg', 'item19.jpg', 'item20.jpg', 'item21.jpg', 'item22.jpg', 'item23.jpg'].map(async name=>files[name]=URL.createObjectURL(new Blob([await read(name)],{type:name.endsWith('jpg')?'image/jpeg':'image/png'}))))
+ window.asset=n=>files[n]
+ document.open();document.write(html);document.close()
+ }catch(err){btn.disabled=false;msg.textContent=!stage&&err.name==='OperationError'?'Check the password and try again.':'Could not load the room. Please refresh and try again.'}
+}
+</script></html>
